@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Work &amp; Focus – برنامج العمل والتركيز</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css?v=winter1">
+</head>
+<body>
+  <canvas id="winter-snow-canvas" aria-hidden="true"></canvas>
+  <main class="container">
+    <header class="app-header">
+      <div class="brand">
+        <h1 data-i18n="appTitle">Work &amp; Focus</h1>
+        <span class="subtitle" data-i18n="appSubtitle">Productivity Timer &amp; Daily Work Log</span>
+      </div>
+      <div class="header-actions">
+        <button id="lang-toggle" class="lang-btn" type="button" aria-label="Switch language">عربي</button>
+        <button id="winter-toggle" class="icon-btn" type="button" aria-label="Winter Mode" title="Winter Mode">❄️</button>
+        <button id="mute-toggle" class="icon-btn" type="button" aria-label="Toggle sound" title="Mute / Unmute">🔊</button>
+        <button id="theme-toggle" class="icon-btn" type="button" aria-label="Toggle dark/light mode" title="Toggle Dark/Light mode">🌙</button>
+      </div>
+    </header>
+
+    <!-- Active Day Summary Bar (Automatic Local Date) -->
+    <section class="day-banner card" aria-label="Today's Study Summary">
+      <div class="day-banner-info">
+        <span class="day-badge" data-i18n="todayBadge">Today</span>
+        <div id="active-day-title" class="day-title"></div>
+        <div id="active-day-stats" class="day-stats"></div>
+      </div>
+      <div id="daily-audio-pill" class="daily-audio-pill"></div>
+    </section>
+
+    <!-- Tab Navigation -->
+    <nav class="tabs" role="tablist" aria-label="Main sections">
+      <button class="tab-btn active" role="tab" aria-selected="true" data-tab="focus" type="button">
+        <span data-i18n="tabFocus">Timer &amp; Tasks</span>
+      </button>
+      <button class="tab-btn" role="tab" aria-selected="false" data-tab="history" type="button">
+        <span data-i18n="tabHistory">Days &amp; History</span>
+        <span id="history-badge" class="pill">0</span>
+      </button>
+      <button class="tab-btn" role="tab" aria-selected="false" data-tab="reports" type="button">
+        <span data-i18n="tabReports">Weekly Reports</span>
+      </button>
+    </nav>
+
+    <!-- TAB 1: FOCUS TIMER & TASKS -->
+    <div id="tab-focus" class="tab-panel active" role="tabpanel">
+      <section class="card timer-card">
+        <!-- Quick Presets -->
+        <div class="presets" role="group" aria-label="Quick timer presets">
+          <button class="preset-btn" data-minutes="10" data-i18n="preset10m" type="button">10 min</button>
+          <button class="preset-btn active" data-minutes="25" data-i18n="preset25m" type="button">25 min</button>
+          <button class="preset-btn" data-minutes="50" data-i18n="preset50m" type="button">50 min</button>
+          <button class="preset-btn" data-minutes="60" data-i18n="preset1h" type="button">1 hr</button>
+          <button class="preset-btn" data-minutes="120" data-i18n="preset2h" type="button">2 hrs</button>
+          <button class="preset-btn" data-minutes="180" data-i18n="preset3h" type="button">3 hrs</button>
+        </div>
+
+        <!-- Custom Hours / Minutes Input -->
+        <div class="custom-duration">
+          <label class="duration-field">
+            <span data-i18n="hoursLabel">Hours</span>
+            <input id="custom-hours" type="number" min="0" max="23" value="0" inputmode="numeric">
+          </label>
+          <span class="duration-sep">:</span>
+          <label class="duration-field">
+            <span data-i18n="minutesLabel">Minutes</span>
+            <input id="custom-minutes" type="number" min="0" max="59" value="25" inputmode="numeric">
+          </label>
+          <button id="apply-custom" class="btn btn-sm" type="button" data-i18n="setBtn">Set</button>
+        </div>
+
+        <!-- Optional Session Subject/Label -->
+        <div class="session-label-wrap">
+          <input
+            id="session-label"
+            type="text"
+            dir="auto"
+            maxlength="80"
+            data-i18n-placeholder="sessionLabelPlaceholder"
+            placeholder="Session subject / label (optional, e.g. Math, Quran, Coding...)"
+            autocomplete="off"
+          >
+        </div>
+
+        <!-- Countdown Display (strictly LTR) -->
+        <div class="timer-display-wrap">
+          <div id="time" class="time" dir="ltr">25:00</div>
+          <div class="progress-track" aria-hidden="true">
+            <div id="progress-bar" class="progress-bar"></div>
+          </div>
+          <p id="timer-status" class="timer-status muted">Ready to focus</p>
+        </div>
+
+        <!-- Controls -->
+        <div class="controls">
+          <button id="start" class="btn primary" type="button">Start</button>
+          <button id="pause" class="btn" type="button" disabled data-i18n="pauseBtn">Pause</button>
+          <button id="reset" class="btn" type="button" data-i18n="resetBtn">Reset</button>
+          <button id="finish-log" class="btn success" type="button" disabled data-i18n="finishLogBtn">Finish &amp; Log Session</button>
+        </div>
+
+        <!-- Daily Opening Azkar Quick Access -->
+        <div class="azkar-quick-row">
+          <button id="open-azkar-btn" class="btn btn-sm azkar-open-btn" type="button">
+            <span aria-hidden="true">📿</span>
+            <span data-i18n="openAzkarBtn">Daily Opening Azkar</span>
+            <span id="azkar-quick-status" class="azkar-quick-badge"></span>
+          </button>
+        </div>
+
+        <!-- Daily Opening Audio Settings -->
+        <details class="audio-settings">
+          <summary>
+            <span>
+              <span data-i18n="openingAudioTitle">Daily Opening Audio:</span>
+              <strong class="arabic-text">بسم الله الرحمن الرحيم</strong>
+            </span>
+            <span id="audio-source-badge" class="source-badge">Web Speech</span>
+          </summary>
+          <div class="audio-settings-body">
+            <p id="daily-audio-status" class="daily-status-line"></p>
+            <p class="muted small" data-i18n="openingAudioDesc">
+              Plays automatically once per day on the very first session after 12:00 AM local time. Subsequent sessions on the same day and resuming from Pause start silently.
+            </p>
+            <div class="audio-controls">
+              <label class="btn btn-sm file-btn">
+                <span data-i18n="chooseAudioBtn">Choose Audio File</span>
+                <input id="bismillah-file" type="file" accept="audio/*" hidden>
+              </label>
+              <button id="test-bismillah" class="btn btn-sm" type="button" data-i18n="testVoiceBtn">▶ Test Voice</button>
+              <button id="stop-audio" class="btn btn-sm" type="button" hidden data-i18n="stopAudioBtn">⏹ Stop Audio</button>
+              <button id="clear-audio" class="btn btn-sm danger-outline" type="button" hidden data-i18n="removeFileBtn">Remove File</button>
+            </div>
+            <p id="audio-status" class="muted small"></p>
+          </div>
+        </details>
+      </section>
+
+      <!-- Focus Farm (Pixel Art, grows with lifetime focus time) -->
+      <section class="card farm-card" id="farm-card" aria-label="Focus Farm">
+        <div class="farm-header">
+          <div class="farm-title-group">
+            <h2 data-i18n="farmTitle">Focus Farm</h2>
+            <span id="farm-status-chip" class="farm-status-chip"></span>
+          </div>
+          <div class="farm-header-actions">
+            <button id="farm-expand-btn" class="btn btn-sm farm-expand-btn" type="button" aria-label="Expand Farm" title="Expand Farm">⤢</button>
+            <button id="farm-collapse-btn" class="btn btn-sm farm-collapse-btn" type="button" aria-expanded="true" aria-controls="farm-body">Hide</button>
+          </div>
+        </div>
+        <div id="farm-body" class="farm-body">
+          <div id="farm-canvas-wrap" class="farm-canvas-wrap">
+            <canvas id="farm-canvas" width="640" height="180" role="img" aria-label="Pixel art farm"></canvas>
+          </div>
+
+          <!-- Distraction-Free Floating Ambient Controls (visible only in Expanded/Fullscreen Mode) -->
+          <div id="farm-peek-pill" class="farm-peek-pill" hidden>
+            <span id="farm-peek-dot" class="farm-peek-dot" aria-hidden="true"></span>
+            <span id="farm-peek-time" dir="ltr">25:00</span>
+          </div>
+
+          <div id="farm-ambient-hud" class="farm-ambient-hud" role="toolbar" aria-label="Ambient Farm Controls" hidden>
+            <button id="farm-ambient-playpause" class="ambient-btn primary" type="button" aria-label="Start">▶</button>
+            <button id="farm-ambient-peek-btn" class="ambient-btn" type="button" aria-pressed="false" aria-label="Show Timer" title="Show Timer">⏱</button>
+            <button id="farm-ambient-fs-btn" class="ambient-btn" type="button" aria-pressed="false" aria-label="Fullscreen" title="Fullscreen (F)">⛶</button>
+            <button id="farm-ambient-theme-btn" class="ambient-btn" type="button" aria-label="Toggle Dark/Light mode" title="Toggle Dark/Light mode">🌙</button>
+            <span class="ambient-divider" aria-hidden="true"></span>
+            <button id="farm-ambient-exit-btn" class="ambient-btn" type="button" aria-label="Exit" title="Exit (Esc)">✕</button>
+          </div>
+
+          <div class="farm-hud">
+            <div class="farm-hud-row">
+              <span id="farm-level-label" class="farm-level-label"></span>
+              <span class="farm-hud-badges">
+                <span id="farm-streak-badge" class="farm-badge streak"></span>
+                <span id="farm-total-badge" class="farm-badge"></span>
+              </span>
+            </div>
+            <div class="farm-progress-track" aria-hidden="true">
+              <div id="farm-progress-fill" class="farm-progress-fill"></div>
+            </div>
+            <div id="farm-next-label" class="farm-next-label muted small"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Today's Tasks (Linked to Active Local Calendar Day) -->
+      <section class="card tasks-card" aria-label="Today's Tasks">
+        <div class="tasks-header">
+          <div class="tasks-title-group">
+            <h2 data-i18n="todaysTasksTitle">Today's Tasks</h2>
+            <span id="today-tasks-badge" class="completion-badge">0/0</span>
+          </div>
+          <span class="tasks-subtitle muted small" id="today-tasks-date-hint"></span>
+        </div>
+        <form id="task-form" class="task-form">
+          <input
+            id="task-input"
+            type="text"
+            dir="auto"
+            maxlength="160"
+            data-i18n-placeholder="taskInputPlaceholder"
+            placeholder="Add a task for today..."
+            autocomplete="off"
+            required
+          >
+          <button class="btn primary btn-add-task" type="submit" data-i18n="addTaskBtn">+ Add</button>
+        </form>
+        <ul id="today-task-list" class="modern-task-list"></ul>
+      </section>
+
+      <!-- Pending / Unfinished Tasks Across All Days (Flat List, No Dates) -->
+      <section class="card pending-card" aria-label="Pending Tasks">
+        <div class="tasks-header">
+          <div class="tasks-title-group">
+            <h2 data-i18n="pendingTasksTitle">Pending Tasks</h2>
+            <span id="pending-tasks-badge" class="completion-badge pending-badge">0</span>
+          </div>
+        </div>
+        <ul id="pending-task-list" class="modern-task-list"></ul>
+      </section>
+    </div>
+
+    <!-- TAB 2: DAYS & HISTORY -->
+    <div id="tab-history" class="tab-panel" role="tabpanel" hidden>
+      <section class="card history-header-card">
+        <div class="history-header-top">
+          <div>
+            <h2 data-i18n="historyTitle">Days &amp; Study History</h2>
+            <p class="muted small" data-i18n="historySubtitle">
+              Automatically grouped by your local calendar date (resets daily at 12:00 AM). Click any day to view its timeline.
+            </p>
+          </div>
+        </div>
+        <div id="overall-stats" class="overall-stats"></div>
+      </section>
+
+      <div id="days-list" class="days-list"></div>
+    </div>
+
+    <!-- TAB 3: WEEKLY REPORTS -->
+    <div id="tab-reports" class="tab-panel" role="tabpanel" hidden>
+      <!-- Reports Overview List -->
+      <div id="reports-list-view" class="reports-list-view">
+        <section class="card reports-header-card">
+          <div class="reports-header-top">
+            <div>
+              <h2 data-i18n="reportsTitle">Weekly Reports</h2>
+              <p class="muted small" data-i18n="reportsSubtitle">
+                Saturday–Thursday weekly summaries with A4 preview and optional PDF export. Archived automatically after Thursday 11:59 PM.
+              </p>
+            </div>
+            <label class="friday-toggle">
+              <input id="include-friday-toggle" type="checkbox">
+              <span data-i18n="includeFridayLabel">Include Friday (Sat–Fri)</span>
+            </label>
+          </div>
+        </section>
+
+        <!-- Current Week Live Card -->
+        <div id="current-week-slot"></div>
+
+        <!-- Archived & Available Past Weeks -->
+        <section class="reports-section-group">
+          <h3 class="reports-group-heading" data-i18n="archivedReportsHeading">Saved &amp; Past Weeks</h3>
+          <div id="archived-reports-list" class="reports-cards-list"></div>
+        </section>
+      </div>
+
+      <!-- In-App A4 Preview View -->
+      <div id="report-preview-view" class="report-preview-view" hidden>
+        <div class="report-preview-toolbar card">
+          <button id="close-report-preview" class="btn btn-sm" type="button" data-i18n="backToReportsBtn">← Back to Reports</button>
+          <div class="report-toolbar-actions">
+            <label class="friday-toggle compact">
+              <input id="preview-friday-toggle" type="checkbox">
+              <span data-i18n="includeFridayShort">Include Friday</span>
+            </label>
+            <button id="download-pdf-btn" class="btn primary btn-sm" type="button" data-i18n="downloadPdfBtn">⬇ Download / Save as PDF</button>
+          </div>
+        </div>
+
+        <article id="a4-sheet" class="a4-sheet" aria-label="Weekly Report Preview"></article>
+      </div>
+    </div>
+  </main>
+
+  <!-- Daily Opening Azkar & Duas Bottom Sheet -->
+  <div id="azkar-sheet-backdrop" class="sheet-backdrop" hidden>
+    <div class="bottom-sheet" role="dialog" aria-modal="true" aria-labelledby="azkar-sheet-title">
+      <div class="sheet-handle-wrap" aria-hidden="true">
+        <span class="sheet-handle"></span>
+      </div>
+
+      <header class="sheet-header">
+        <div class="sheet-header-top">
+          <div class="sheet-title-wrap">
+            <h2 id="azkar-sheet-title" data-i18n="azkarSheetTitle">Daily Opening Azkar</h2>
+            <span id="azkar-progress-badge" class="completion-badge">0 / 6</span>
+          </div>
+          <div class="sheet-header-actions">
+            <button id="azkar-manage-toggle" class="btn btn-sm" type="button" data-i18n="azkarManageBtn">Manage</button>
+            <button id="azkar-close-btn" class="icon-btn-sm" type="button" aria-label="Close">✕</button>
+          </div>
+        </div>
+        <div id="azkar-progress-track" class="sheet-progress-track" aria-hidden="true">
+          <div id="azkar-progress-fill" class="sheet-progress-fill"></div>
+        </div>
+      </header>
+
+      <div id="azkar-sheet-body" class="sheet-body">
+        <!-- Manage Mode Add Form (hidden in Read mode) -->
+        <form id="azkar-add-form" class="azkar-add-form" hidden>
+          <textarea
+            id="azkar-new-input"
+            rows="3"
+            dir="auto"
+            maxlength="600"
+            data-i18n-placeholder="azkarAddPlaceholder"
+            placeholder="Write a new zikr or dua..."
+            required
+          ></textarea>
+          <div class="azkar-manage-toolbar">
+            <button id="azkar-restore-btn" class="btn btn-sm" type="button" data-i18n="azkarRestoreBtn">Restore Defaults</button>
+            <button class="btn primary btn-sm" type="submit" data-i18n="azkarAddBtn">+ Add Zikr</button>
+          </div>
+        </form>
+
+        <!-- Azkar Cards List -->
+        <ul id="azkar-cards-list" class="azkar-cards-list"></ul>
+      </div>
+
+      <footer id="azkar-sheet-footer" class="sheet-footer">
+        <p id="azkar-footer-hint" class="azkar-footer-hint muted small"></p>
+        <div id="azkar-gate-actions" class="sheet-footer-actions">
+          <button id="azkar-skip-btn" class="btn" type="button" data-i18n="azkarSkipBtn">Skip</button>
+          <button id="azkar-done-start-btn" class="btn primary" type="button" disabled data-i18n="azkarDoneStartBtn">Done — Start Timer</button>
+        </div>
+        <div id="azkar-browse-actions" class="sheet-footer-actions" hidden>
+          <button id="azkar-browse-close-btn" class="btn primary" type="button" data-i18n="azkarCloseBtn">Close</button>
+        </div>
+      </footer>
+    </div>
+  </div>
+
+  <!-- Confirmation Modal (Delete Past Day / Clear Today) -->
+  <div id="confirm-modal" class="modal-backdrop" hidden>
+    <div class="modal card" role="dialog" aria-modal="true" aria-labelledby="confirm-modal-title">
+      <div class="modal-header">
+        <h3 id="confirm-modal-title"></h3>
+        <button id="confirm-modal-close" class="icon-btn-sm" type="button" aria-label="Close">✕</button>
+      </div>
+      <p id="confirm-modal-message" class="modal-message muted"></p>
+      <div class="modal-actions">
+        <button id="confirm-modal-cancel" class="btn" type="button" data-i18n="cancelBtn">Cancel</button>
+        <button id="confirm-modal-ok" class="btn danger-solid" type="button"></button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+  <script src="winter.js?v=winter1"></script>
+  <script src="farm.js?v=winter1"></script>
+  <script src="app.js?v=winter1"></script>
+</body>
+</html>
