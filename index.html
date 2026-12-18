@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=winter1">
+  <link rel="stylesheet" href="style.css?v=azkar2">
 </head>
 <body>
   <canvas id="winter-snow-canvas" aria-hidden="true"></canvas>
@@ -51,6 +51,35 @@
 
     <!-- TAB 1: FOCUS TIMER & TASKS -->
     <div id="tab-focus" class="tab-panel active" role="tabpanel">
+      <!-- Daily Morning & Evening Azkar Check (Linked to Active Local Calendar Day) -->
+      <section class="card daily-azkar-card" aria-label="Morning and Evening Azkar">
+        <div class="daily-azkar-header">
+          <div class="tasks-title-group">
+            <h2 data-i18n="dailyAzkarTitle">Morning &amp; Evening Azkar</h2>
+            <span id="daily-azkar-badge" class="completion-badge">0/2</span>
+          </div>
+          <span id="daily-azkar-status-text" class="muted small"></span>
+        </div>
+        <div class="daily-azkar-grid">
+          <button id="toggle-morning-azkar" class="azkar-period-btn" type="button" aria-pressed="false">
+            <span class="azkar-period-icon" aria-hidden="true">☀️</span>
+            <span class="azkar-period-info">
+              <span class="azkar-period-name" data-i18n="morningAzkarLabel">Morning Azkar</span>
+              <span id="morning-azkar-state" class="azkar-period-state">Not read yet</span>
+            </span>
+            <span class="azkar-period-check" aria-hidden="true">✓</span>
+          </button>
+          <button id="toggle-evening-azkar" class="azkar-period-btn" type="button" aria-pressed="false">
+            <span class="azkar-period-icon" aria-hidden="true">🌙</span>
+            <span class="azkar-period-info">
+              <span class="azkar-period-name" data-i18n="eveningAzkarLabel">Evening Azkar</span>
+              <span id="evening-azkar-state" class="azkar-period-state">Not read yet</span>
+            </span>
+            <span class="azkar-period-check" aria-hidden="true">✓</span>
+          </button>
+        </div>
+      </section>
+
       <section class="card timer-card">
         <!-- Quick Presets -->
         <div class="presets" role="group" aria-label="Quick timer presets">
@@ -368,8 +397,8 @@
   <!-- Toast Notification -->
   <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 
-  <script src="winter.js?v=winter1"></script>
-  <script src="farm.js?v=winter1"></script>
-  <script src="app.js?v=winter1"></script>
+  <script src="winter.js?v=azkar2"></script>
+  <script src="farm.js?v=azkar2"></script>
+  <script src="app.js?v=azkar2"></script>
 </body>
 </html>

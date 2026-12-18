@@ -218,6 +218,20 @@
       farmAmbientPause: 'Pause Session',
       farmAmbientResume: 'Resume Session',
       openAzkarBtn: 'Daily Opening Azkar',
+      dailyAzkarTitle: 'Morning & Evening Azkar',
+      morningAzkarLabel: 'Morning Azkar',
+      eveningAzkarLabel: 'Evening Azkar',
+      azkarStateRead: 'Read ✓',
+      azkarStateUnread: 'Not read yet',
+      dailyAzkarStatusNone: 'Not read yet today',
+      dailyAzkarStatusMorningLeft: 'Morning Azkar remaining',
+      dailyAzkarStatusEveningLeft: 'Evening Azkar remaining',
+      dailyAzkarStatusBothDone: 'Completed today ✨',
+      azkarPrefix: 'Azkar',
+      subsectionDailyAzkar: 'Morning & Evening Azkar',
+      toastMorningAzkarDone: '☀️ Morning Azkar marked as read',
+      toastEveningAzkarDone: '🌙 Evening Azkar marked as read',
+      toastBothAzkarDone: '✨ Completed both Morning & Evening Azkar today!',
       azkarQuickReady: 'Ready today',
       azkarQuickDone: 'Read today ✓',
       azkarSheetTitle: 'Daily Opening Azkar',
@@ -423,6 +437,20 @@
       farmAmbientPause: 'إيقاف مؤقت',
       farmAmbientResume: 'استئناف الجلسة',
       openAzkarBtn: 'أذكار بداية اليوم',
+      dailyAzkarTitle: 'أذكار الصباح والمساء',
+      morningAzkarLabel: 'أذكار الصباح',
+      eveningAzkarLabel: 'أذكار المساء',
+      azkarStateRead: 'تمت القراءة ✓',
+      azkarStateUnread: 'لم تُقرأ بعد',
+      dailyAzkarStatusNone: 'لم تقرأ أذكار اليوم بعد',
+      dailyAzkarStatusMorningLeft: 'متبقي أذكار الصباح',
+      dailyAzkarStatusEveningLeft: 'متبقي أذكار المساء',
+      dailyAzkarStatusBothDone: 'أتممت أذكار اليوم ✨',
+      azkarPrefix: 'الأذكار',
+      subsectionDailyAzkar: 'أذكار الصباح والمساء',
+      toastMorningAzkarDone: '☀️ تم تسجيل قراءة أذكار الصباح',
+      toastEveningAzkarDone: '🌙 تم تسجيل قراءة أذكار المساء',
+      toastBothAzkarDone: '✨ أحسنت! أتممت أذكار الصباح والمساء اليوم',
       azkarQuickReady: 'جاهزة لليوم',
       azkarQuickDone: 'تمت قراءتها ✓',
       azkarSheetTitle: 'أذكار وأدعية بداية اليوم',
@@ -1060,12 +1088,16 @@
         if (existing) {
           existing.sessions.push(...sessions);
           existing.tasks.push(...dayTasks);
+          existing.morningAzkar = Boolean(existing.morningAzkar || d.morningAzkar);
+          existing.eveningAzkar = Boolean(existing.eveningAzkar || d.eveningAzkar);
         } else {
           byDate.set(d.dateStr, {
             id: d.id || `day_${d.dateStr}`,
             dateStr: d.dateStr,
             sessions: [...sessions],
             tasks: [...dayTasks],
+            morningAzkar: Boolean(d.morningAzkar),
+            eveningAzkar: Boolean(d.eveningAzkar),
           });
         }
       });
@@ -1094,11 +1126,15 @@
         dateStr,
         sessions: [],
         tasks: [],
+        morningAzkar: false,
+        eveningAzkar: false,
       };
       days.unshift(day);
       saveDays();
-    } else if (!Array.isArray(day.tasks)) {
-      day.tasks = [];
+    } else {
+      if (!Array.isArray(day.tasks)) day.tasks = [];
+      if (typeof day.morningAzkar !== 'boolean') day.morningAzkar = Boolean(day.morningAzkar);
+      if (typeof day.eveningAzkar !== 'boolean') day.eveningAzkar = Boolean(day.eveningAzkar);
     }
     return day;
   }
@@ -1247,9 +1283,76 @@
     const today = getTodayDay();
     today.sessions = [];
     today.tasks = [];
+    today.morningAzkar = false;
+    today.eveningAzkar = false;
     saveDays();
     renderAllDayViews();
     showToast(t('toastTodayCleared'));
+  }
+
+  // ==================== Daily Morning & Evening Azkar Check ====================
+  const dailyAzkarBadgeEl = document.getElementById('daily-azkar-badge');
+  const dailyAzkarStatusTextEl = document.getElementById('daily-azkar-status-text');
+  const toggleMorningAzkarBtn = document.getElementById('toggle-morning-azkar');
+  const toggleEveningAzkarBtn = document.getElementById('toggle-evening-azkar');
+  const morningAzkarStateEl = document.getElementById('morning-azkar-state');
+  const eveningAzkarStateEl = document.getElementById('evening-azkar-state');
+
+  function toggleDayAzkar(dateStr, period, announce = false) {
+    if (dateStr === currentDateStr) checkDateRollover();
+    const day = ensureDayForDate(dateStr);
+    const key = period === 'morning' ? 'morningAzkar' : 'eveningAzkar';
+    day[key] = !day[key];
+    saveDays();
+    renderAllDayViews();
+
+    if (announce && day[key]) {
+      if (day.morningAzkar && day.eveningAzkar) {
+        showToast(t('toastBothAzkarDone'));
+      } else {
+        showToast(period === 'morning' ? t('toastMorningAzkarDone') : t('toastEveningAzkarDone'));
+      }
+    }
+  }
+
+  function renderDailyAzkarCard() {
+    if (!toggleMorningAzkarBtn || !toggleEveningAzkarBtn) return;
+    const today = getTodayDay();
+    const morningDone = Boolean(today.morningAzkar);
+    const eveningDone = Boolean(today.eveningAzkar);
+    const doneCount = (morningDone ? 1 : 0) + (eveningDone ? 1 : 0);
+
+    dailyAzkarBadgeEl.textContent = `${doneCount}/2`;
+    dailyAzkarBadgeEl.classList.toggle('all-done', doneCount === 2);
+
+    if (doneCount === 2) {
+      dailyAzkarStatusTextEl.textContent = t('dailyAzkarStatusBothDone');
+    } else if (doneCount === 0) {
+      dailyAzkarStatusTextEl.textContent = t('dailyAzkarStatusNone');
+    } else if (!morningDone) {
+      dailyAzkarStatusTextEl.textContent = t('dailyAzkarStatusMorningLeft');
+    } else {
+      dailyAzkarStatusTextEl.textContent = t('dailyAzkarStatusEveningLeft');
+    }
+
+    toggleMorningAzkarBtn.classList.toggle('checked', morningDone);
+    toggleMorningAzkarBtn.setAttribute('aria-pressed', String(morningDone));
+    morningAzkarStateEl.textContent = morningDone ? t('azkarStateRead') : t('azkarStateUnread');
+
+    toggleEveningAzkarBtn.classList.toggle('checked', eveningDone);
+    toggleEveningAzkarBtn.setAttribute('aria-pressed', String(eveningDone));
+    eveningAzkarStateEl.textContent = eveningDone ? t('azkarStateRead') : t('azkarStateUnread');
+  }
+
+  if (toggleMorningAzkarBtn) {
+    toggleMorningAzkarBtn.addEventListener('click', () => {
+      toggleDayAzkar(currentDateStr, 'morning', true);
+    });
+  }
+  if (toggleEveningAzkarBtn) {
+    toggleEveningAzkarBtn.addEventListener('click', () => {
+      toggleDayAzkar(currentDateStr, 'evening', true);
+    });
   }
 
   const TRASH_ICON_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>';
@@ -1311,8 +1414,10 @@
 
       const metaDiv = document.createElement('div');
       metaDiv.className = 'day-card-meta';
+      const azkarDoneCount = (day.morningAzkar ? 1 : 0) + (day.eveningAzkar ? 1 : 0);
       const tasksSummary = dayTasks.length > 0 ? ` · ${t('tasksPrefix')}: ${doneTasks}/${dayTasks.length}` : '';
-      metaDiv.textContent = `${formatSessionCount(count)} · ${t('totalPrefix')}: ${formatTotalDuration(totalSec)}${tasksSummary}`;
+      const azkarSummary = ` · ${t('azkarPrefix')}: ${azkarDoneCount}/2`;
+      metaDiv.textContent = `${formatSessionCount(count)} · ${t('totalPrefix')}: ${formatTotalDuration(totalSec)}${tasksSummary}${azkarSummary}`;
 
       mainDiv.append(titleRow, metaDiv);
 
@@ -1336,7 +1441,7 @@
           });
         });
         rightDiv.appendChild(deleteDayBtn);
-      } else if (day.sessions.length > 0 || dayTasks.length > 0) {
+      } else if (day.sessions.length > 0 || dayTasks.length > 0 || day.morningAzkar || day.eveningAzkar) {
         const clearTodayBtn = document.createElement('button');
         clearTodayBtn.type = 'button';
         clearTodayBtn.className = 'day-action-btn';
@@ -1383,6 +1488,61 @@
       if (isExpanded) {
         const body = document.createElement('div');
         body.className = 'day-card-body';
+
+        // Subsection 0: Morning & Evening Azkar
+        const azkarSection = document.createElement('div');
+        azkarSection.className = 'history-subsection';
+
+        const azkarHeader = document.createElement('div');
+        azkarHeader.className = 'history-subsection-header';
+        const azkarTitle = document.createElement('span');
+        azkarTitle.className = 'history-subsection-title';
+        azkarTitle.textContent = t('subsectionDailyAzkar');
+        const azkarPill = document.createElement('span');
+        azkarPill.className = `completion-badge${azkarDoneCount === 2 ? ' all-done' : ''}`;
+        azkarPill.textContent = `${azkarDoneCount}/2`;
+        azkarHeader.append(azkarTitle, azkarPill);
+        azkarSection.appendChild(azkarHeader);
+
+        const azkarRow = document.createElement('div');
+        azkarRow.className = 'history-azkar-row';
+
+        [
+          { period: 'morning', icon: '☀️', label: t('morningAzkarLabel'), done: Boolean(day.morningAzkar) },
+          { period: 'evening', icon: '🌙', label: t('eveningAzkarLabel'), done: Boolean(day.eveningAzkar) },
+        ].forEach((entry) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = `azkar-period-btn${entry.done ? ' checked' : ''}`;
+          btn.setAttribute('aria-pressed', String(entry.done));
+
+          const iconSpan = document.createElement('span');
+          iconSpan.className = 'azkar-period-icon';
+          iconSpan.setAttribute('aria-hidden', 'true');
+          iconSpan.textContent = entry.icon;
+
+          const infoSpan = document.createElement('span');
+          infoSpan.className = 'azkar-period-info';
+          const nameSpan = document.createElement('span');
+          nameSpan.className = 'azkar-period-name';
+          nameSpan.textContent = entry.label;
+          const stateSpan = document.createElement('span');
+          stateSpan.className = 'azkar-period-state';
+          stateSpan.textContent = entry.done ? t('azkarStateRead') : t('azkarStateUnread');
+          infoSpan.append(nameSpan, stateSpan);
+
+          const chkSpan = document.createElement('span');
+          chkSpan.className = 'azkar-period-check';
+          chkSpan.setAttribute('aria-hidden', 'true');
+          chkSpan.textContent = '✓';
+
+          btn.append(iconSpan, infoSpan, chkSpan);
+          btn.addEventListener('click', () => toggleDayAzkar(day.dateStr, entry.period, false));
+          azkarRow.appendChild(btn);
+        });
+
+        azkarSection.appendChild(azkarRow);
+        body.appendChild(azkarSection);
 
         // Subsection 1: Study Sessions
         const sessionsSection = document.createElement('div');
@@ -1503,6 +1663,7 @@
 
   function renderAllDayViews() {
     renderActiveDayBanner();
+    renderDailyAzkarCard();
     renderTodayTasks();
     renderPendingTasks();
     renderHistory();
@@ -1905,6 +2066,8 @@
         tasks: found && Array.isArray(found.tasks)
           ? found.tasks.map((item) => ({ ...item }))
           : [],
+        morningAzkar: Boolean(found && found.morningAzkar),
+        eveningAzkar: Boolean(found && found.eveningAzkar),
       });
     }
     return {
@@ -1918,7 +2081,11 @@
   function snapshotHasAnyActivity(snapshot) {
     if (!snapshot || !Array.isArray(snapshot.days)) return false;
     return snapshot.days.some(
-      (d) => (d.sessions && d.sessions.length > 0) || (d.tasks && d.tasks.length > 0)
+      (d) =>
+        (d.sessions && d.sessions.length > 0) ||
+        (d.tasks && d.tasks.length > 0) ||
+        Boolean(d.morningAzkar) ||
+        Boolean(d.eveningAzkar)
     );
   }
 
@@ -1997,7 +2164,14 @@
         else unfinishedTasks.push(item);
       });
 
-      return { dateStr: d.dateStr, seconds: sec, sessions, tasks: dayTasks };
+      return {
+        dateStr: d.dateStr,
+        seconds: sec,
+        sessions,
+        tasks: dayTasks,
+        morningAzkar: Boolean(d.morningAzkar),
+        eveningAzkar: Boolean(d.eveningAzkar),
+      };
     });
 
     const totalTasks = completedTasks.length + unfinishedTasks.length;
@@ -2219,12 +2393,26 @@
       dayHead.append(dayName, dayDur);
       block.appendChild(dayHead);
 
-      if (d.sessions.length === 0 && d.tasks.length === 0) {
+      const hasAzkar = Boolean(d.morningAzkar || d.eveningAzkar);
+      if (d.sessions.length === 0 && d.tasks.length === 0 && !hasAzkar) {
         const empty = document.createElement('p');
         empty.className = 'report-no-activity';
         empty.textContent = t('noActivityLogged');
         block.appendChild(empty);
       } else {
+        const azkarRow = document.createElement('div');
+        azkarRow.className = 'report-day-azkar';
+        [
+          { icon: '☀️', label: t('morningAzkarLabel'), done: Boolean(d.morningAzkar) },
+          { icon: '🌙', label: t('eveningAzkarLabel'), done: Boolean(d.eveningAzkar) },
+        ].forEach((entry) => {
+          const chip = document.createElement('span');
+          chip.className = `report-azkar-chip ${entry.done ? 'done' : 'undone'}`;
+          chip.textContent = `${entry.icon} ${entry.label} ${entry.done ? '✓' : '✗'}`;
+          azkarRow.appendChild(chip);
+        });
+        block.appendChild(azkarRow);
+
         if (d.sessions.length > 0) {
           const sessLbl = document.createElement('div');
           sessLbl.className = 'report-sub-label';
