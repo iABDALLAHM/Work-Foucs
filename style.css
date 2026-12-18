@@ -2835,8 +2835,12 @@ body.winter-mode .farm-card.is-expanded {
 
 /* ==================== Single-Screen Bento Dashboard Layout ==================== */
 .container {
-  max-width: 1360px;
-  padding: 14px 22px 28px;
+  max-width: 100%;
+  width: 100%;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  padding: 12px 18px 18px;
 }
 
 /* Unified Top Bar (Brand + Tabs + Actions) */
@@ -2846,7 +2850,8 @@ body.winter-mode .farm-card.is-expanded {
   align-items: center;
   gap: 14px;
   flex-wrap: wrap;
-  margin-bottom: 12px;
+  margin-bottom: 10px;
+  flex-shrink: 0;
 }
 
 .brand h1 {
@@ -2869,8 +2874,9 @@ body.winter-mode .farm-card.is-expanded {
 
 /* Compact Single-Row Active Day Banner */
 .day-banner {
-  padding: 10px 18px;
-  margin-bottom: 14px;
+  padding: 9px 18px;
+  margin-bottom: 12px;
+  flex-shrink: 0;
 }
 
 .day-banner-info {
@@ -2889,19 +2895,27 @@ body.winter-mode .farm-card.is-expanded {
   opacity: 0.6;
 }
 
-/* 3-Column Bento Grid for Focus Dashboard */
+/* Full-Viewport 3-Column Bento Grid for Focus Dashboard */
+#tab-focus.active {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
 .focus-dashboard {
+  flex: 1;
   display: grid;
-  grid-template-columns: minmax(320px, 1.05fr) minmax(380px, 1.35fr) minmax(300px, 0.98fr);
-  gap: 16px;
-  align-items: start;
+  grid-template-columns: minmax(320px, 1.05fr) minmax(420px, 1.45fr) minmax(300px, 1fr);
+  gap: 14px;
+  align-items: stretch;
 }
 
 .dashboard-col {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 14px;
   min-width: 0;
+  min-height: 0;
 }
 
 .focus-dashboard .card {
@@ -2909,8 +2923,13 @@ body.winter-mode .farm-card.is-expanded {
   padding: 18px;
 }
 
+/* Column 1: Timer fills full vertical height cleanly */
 .focus-dashboard .timer-card {
-  padding: 18px 20px;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 20px 22px;
 }
 
 .focus-dashboard .presets {
@@ -2926,12 +2945,13 @@ body.winter-mode .farm-card.is-expanded {
 }
 
 .focus-dashboard .timer-display-wrap {
-  margin: 6px 0 14px;
+  margin: auto 0;
+  padding: 12px 0;
 }
 
 .focus-dashboard .time {
-  font-size: clamp(2.9rem, 4.6vw, 4.1rem);
-  margin: 4px 0 10px;
+  font-size: clamp(3.2rem, 5.2vw, 4.6rem);
+  margin: 4px 0 12px;
 }
 
 .focus-dashboard .audio-settings {
@@ -2939,25 +2959,52 @@ body.winter-mode .farm-card.is-expanded {
   padding-top: 12px;
 }
 
+/* Column 2: Azkar on top + Focus Farm stretches to fill remaining height */
 .focus-dashboard .daily-azkar-card {
-  padding: 15px 18px;
+  flex-shrink: 0;
+  padding: 14px 18px;
+}
+
+.focus-dashboard .farm-card:not(.is-expanded) {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+.focus-dashboard .farm-card:not(.is-expanded) .farm-body:not([hidden]) {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.focus-dashboard .farm-card:not(.is-expanded) .farm-canvas-wrap {
+  flex: 1;
+  display: flex;
+  align-items: stretch;
+  min-height: 240px;
 }
 
 .focus-dashboard .farm-card:not(.is-expanded) #farm-canvas {
-  width: 920px;
-  height: 258px;
+  height: 100%;
+  min-height: 240px;
+  width: auto;
+  aspect-ratio: 640 / 180;
 }
 
-/* Bounded internal scrolling on task lists so the full dashboard stays compact on 1 screen */
-.focus-dashboard .tasks-card .modern-task-list {
-  max-height: 215px;
-  overflow-y: auto;
-  padding-inline-end: 4px;
-  scrollbar-width: thin;
+/* Column 3: Today's Tasks & Pending Tasks split full height evenly */
+.focus-dashboard .tasks-card,
+.focus-dashboard .pending-card {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
 }
 
+.focus-dashboard .tasks-card .modern-task-list,
 .focus-dashboard .pending-card .modern-task-list {
-  max-height: 195px;
+  flex: 1;
+  max-height: 30vh;
   overflow-y: auto;
   padding-inline-end: 4px;
   scrollbar-width: thin;
@@ -2993,14 +3040,21 @@ body.winter-mode .farm-card.is-expanded {
 @media (max-width: 1140px) {
   .focus-dashboard {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+    align-items: start;
+  }
+
+  .focus-dashboard .farm-card:not(.is-expanded) #farm-canvas {
+    width: 920px;
+    height: 258px;
+    min-height: 0;
   }
 
   .dashboard-col-tasks {
     grid-column: 1 / -1;
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 16px;
-    align-items: start;
+    gap: 14px;
+    align-items: stretch;
   }
 }
 
@@ -3017,6 +3071,7 @@ body.winter-mode .farm-card.is-expanded {
 /* Mobile Single-Column Stack */
 @media (max-width: 760px) {
   .container {
+    min-height: auto;
     padding: 14px 12px 48px;
   }
 
@@ -3042,6 +3097,11 @@ body.winter-mode .farm-card.is-expanded {
 }
 
 @media print {
+  .container {
+    display: block !important;
+    min-height: auto !important;
+  }
+
   .report-preview-view {
     max-width: 100% !important;
     margin: 0 !important;
